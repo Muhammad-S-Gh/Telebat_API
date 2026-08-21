@@ -2,7 +2,7 @@ services:
     app:
         build:
             context: ./docker/php
-        user: ${UID}:${GID}
+        user: ${UID:-1000}:${GID:-1000}
         volumes:
             - .:/var/www
         depends_on:
@@ -28,16 +28,19 @@ services:
 
     db:
         image: mysql:${MYSQL_VERSION}
+        restart: unless-stopped
+        ports:
+            - '3306:3306'
+        environment:
+            MYSQL_DATABASE: ${MYSQL_DATABASE}
+            MYSQL_USER: ${MYSQL_USER}
+            MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+            MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+
         healthcheck:
             test: ['CMD', 'mysqladmin', 'ping', '-h', 'localhost']
             timeout: 20s
             retries: 10
-        restart: unless-stopped
-        environment:
-            MYSQL_DATABASE: ${MYSQL_DATABASE}
-            MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-        ports:
-            - '3306:3306'
         volumes:
             - db_data:/var/lib/mysql
 
@@ -55,7 +58,7 @@ services:
         build:
             context: ./docker/php
         volumes:
-            - ./backend:/var/www
+            - .:/var/www
         command: supercronic /etc/supercronic/crontab
         depends_on:
             - app

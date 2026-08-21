@@ -9,7 +9,6 @@ use App\Traits\SmsOtp;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules;
 
 
@@ -19,6 +18,16 @@ class RegisteredUserController extends Controller
 
     public function store(Request $request)
     {
+        return $this->register($request, 'user');
+    }
+
+    public function storeVendor(Request $request)
+    {
+        return $this->register($request, 'vendor');
+    }
+
+    private function register(Request $request, string $role)
+    {
         $validated = $request->validate([
             'first_name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',
@@ -26,7 +35,6 @@ class RegisteredUserController extends Controller
             'password' => ['required', 'string', 'min:8', 'confirmed', Rules\Password::defaults()],
             'phone_number' => ['required', 'string', 'unique:' . Phone::class],
             'profile_picture' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif', 'max:2048'],
-            'role' => ['nullable', Rule::in(['vendor', 'user'])],
         ]);
 
         $user = User::create([
@@ -36,7 +44,6 @@ class RegisteredUserController extends Controller
             'password' => Hash::make($request->string('password')->trim()),
         ]);
 
-        $role = $validated['role'] ?? 'user';
         $user->assignRole($role);
 
         $user->phone()->create(['phone_number' => $request->phone_number]);

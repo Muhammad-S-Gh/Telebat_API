@@ -131,7 +131,7 @@ Route::get('paypal/success', [PayPalController::class, 'handleSuccess'])->name('
 Route::get('paypal/cancel', [PayPalController::class, 'handleCancel'])->name('paypal.cancel');
 
 
-Route::middleware(['auth:sanctum', 'is_verified', 'role:vendor'])->prefix('dashboard')->group(
+Route::middleware(['auth:sanctum', 'is_verified', 'role:vendor'])->prefix('vendor/dashboard')->group(
     function () {
 
         Route::get('/stores', [VendorController::class, 'myStores'])->name('vendor.stores');
@@ -143,6 +143,17 @@ Route::middleware(['auth:sanctum', 'is_verified', 'role:vendor'])->prefix('dashb
         Route::patch('/orders/{order}/delivered', [VendorController::class, 'completedOrder'])->name('mark.delivered');
     }
 );
+
+// Admin API surface. Admins can manage sections and inspect the shared catalog.
+Route::middleware(['auth:sanctum', 'is_verified', 'role:admin'])->prefix('admin')->group(function () {
+    Route::apiResource('sections', SectionController::class)
+        ->only(['index', 'store', 'show', 'update', 'destroy'])
+        ->names('admin.sections');
+    Route::get('stores', [StoreController::class, 'index']);
+    Route::get('stores/{store}', [StoreController::class, 'show']);
+    Route::get('products', [ProductController::class, 'index']);
+    Route::get('products/{product}', [ProductController::class, 'show']);
+});
 
 
 Route::middleware(['auth:sanctum', 'is_verified', 'role:user|vendor'])->prefix('notifications')->group(

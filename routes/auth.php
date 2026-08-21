@@ -40,3 +40,25 @@ Route::prefix('auth')->group(function () {
         Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
     });
 });
+
+// Dedicated vendor portal authentication API for the separate React client.
+Route::prefix('vendor/auth')->group(function () {
+    Route::middleware('guest')->group(function () {
+        Route::post('register', [RegisteredUserController::class, 'storeVendor'])->name('vendor.register');
+        Route::post('login', [AuthenticatedSessionController::class, 'storeVendor'])->middleware('throttle:6,1')->name('vendor.login');
+        Route::post('verification/send-code', [VerificationCodeController::class, 'sendVendorCode'])->middleware('throttle:6,1');
+        Route::post('verification/verify-code', [VerificationCodeController::class, 'verifyVendor'])->middleware('throttle:6,1');
+        Route::post('forgot-password', [PasswordResetLinkController::class, 'storeVendor'])->middleware('throttle:6,1');
+        Route::post('password/verify-otp', [NewPasswordController::class, 'verifyVendor'])->middleware('throttle:6,1');
+        Route::post('password/reset', [NewPasswordController::class, 'resetVendorPassword'])->middleware('throttle:6,1');
+    });
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])->name('vendor.logout');
+        Route::post('confirm-password', [ConfirmablePasswordController::class, 'store']);
+    });
+});
+
+// Admins are provisioned by trusted operators; this portal exposes login only.
+Route::prefix('admin/auth')->middleware('guest')->group(function () {
+    Route::post('login', [AuthenticatedSessionController::class, 'storeAdmin'])->middleware('throttle:6,1')->name('admin.login');
+});

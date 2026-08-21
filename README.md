@@ -244,6 +244,8 @@ Telebat API is intended to be consumed by a separate client. The backend owns:
 
 The current route surface is defined under `routes/`, with controllers and services implementing the corresponding application behavior.
 
+For the separate React vendor/admin clients, see [`docs/react-api.md`](docs/react-api.md). Vendor auth and dashboard routes use `/api/vendor/*`; admin dashboard routes use `/api/admin/*`. Set `FRONTEND_URL` and `CACHE_STORE=redis` in `.env` for React CORS access and Redis-backed catalog caching.
+
 ---
 
 ## 🔐 Authentication & Authorization
@@ -534,5 +536,3 @@ Telebat API is open-sourced under the **MIT License** as declared by the project
 GitHub: [@Muhammad-S-Gh](https://github.com/Muhammad-S-Gh)
 
 ---
-
-<p align="center">Backend-focused Laravel e-commerce API built with ❤️</p>

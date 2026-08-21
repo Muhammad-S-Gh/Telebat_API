@@ -23,12 +23,25 @@ class NewPasswordController extends Controller
 
     public function verify(Request $request)
     {
+        return $this->verifyResetOtp($request);
+    }
+
+    public function verifyVendor(Request $request)
+    {
+        return $this->verifyResetOtp($request, 'vendor');
+    }
+
+    private function verifyResetOtp(Request $request, ?string $requiredRole = null)
+    {
         $validated = $request->validate([
             'email' => 'required|email|exists:users,email',
             'email_otp_code' => 'required|integer'
         ]);
 
         $user = User::whereEmail($validated['email'])->first();
+        if ($requiredRole && ! $user->hasRole($requiredRole)) {
+            return error('Account not found for this portal.', 404);
+        }
         $ok = $this->verifyOtp($user, $validated['email_otp_code']);
 
         if (!$ok) {
@@ -40,12 +53,25 @@ class NewPasswordController extends Controller
 
     public function resetPassword(Request $request)
     {
+        return $this->updatePassword($request);
+    }
+
+    public function resetVendorPassword(Request $request)
+    {
+        return $this->updatePassword($request, 'vendor');
+    }
+
+    private function updatePassword(Request $request, ?string $requiredRole = null)
+    {
         $validated = $request->validate([
             'email' => 'required|email|string|exists:users,email',
             'password' => 'required|confirmed|string|min:8',
         ]);
 
         $user = User::whereEmail($validated['email'])->first();
+        if ($requiredRole && ! $user->hasRole($requiredRole)) {
+            return error('Account not found for this portal.', 404);
+        }
         $password_otp = $user->passwordOtps()->latest()->first();
 
         if (!$password_otp || $password_otp->verified_at === null) {

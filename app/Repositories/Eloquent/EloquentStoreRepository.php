@@ -6,6 +6,7 @@ use App\Models\Store;
 use App\Repositories\Contracts\StoreRepositoryInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Cache;
 
 class EloquentStoreRepository implements StoreRepositoryInterface
 {
@@ -21,31 +22,43 @@ class EloquentStoreRepository implements StoreRepositoryInterface
         $jsonPath = '$.' . $locale;
         $search = $filters['search'] ?? null;
 
-        return Store::query()
+        $key = 'stores:'.hash('sha256', json_encode([$filters, $locale, $perPage, request()->query('page', 1)]));
+
+        return Cache::tags(['catalog'])->remember($key, now()->addMinutes(5), fn () => Store::query()
             ->when($search, function ($query) use ($jsonPath, $search) {
                 $query->whereRaw(
                     'JSON_UNQUOTE(JSON_EXTRACT(name, ?)) LIKE ?',
                     [$jsonPath, "%{$search}%"]
                 );
             })
-            ->paginate($perPage);
+            ->paginate($perPage));
+    }
+
+    public function latest(int $limit): Collection
+    {
+        return Store::latest()->take($limit)->get();
     }
 
     public function create(array $attributes): Store
     {
-        return Store::create($attributes);
+        $store = Store::create($attributes);
+        Cache::tags(['catalog'])->flush();
+        return $store;
     }
 
     public function save(Store $store): Store
     {
         $store->save();
+        Cache::tags(['catalog'])->flush();
 
         return $store->fresh();
     }
 
     public function delete(Store $store): bool
     {
-        return (bool) $store->delete();
+        $deleted = (bool) $store->delete();
+        Cache::tags(['catalog'])->flush();
+        return $deleted;
     }
 
     public function forVendor(int $vendorId): Collection

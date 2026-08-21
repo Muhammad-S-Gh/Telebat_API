@@ -14,16 +14,32 @@ class AuthenticatedSessionController extends Controller
 
     public function store(Request $request)
     {
+        return $this->authenticate($request, 'user');
+    }
+
+    public function storeVendor(Request $request)
+    {
+        return $this->authenticate($request, 'vendor');
+    }
+
+    public function storeAdmin(Request $request)
+    {
+        return $this->authenticate($request, 'admin');
+    }
+
+    private function authenticate(Request $request, ?string $requiredRole = null)
+    {
         $request->validate([
             'phone_number' => 'required|string',
             'password' => 'required|string',
-            'fcm_token' => 'required|string'
+            'fcm_token' => 'nullable|string'
         ]);
 
         $phone = Phone::where('phone_number', $request->phone_number)->first();
-        $user = $phone->user;
+        $user = $phone?->user;
 
-        if (!$phone || !$user || !Hash::check($request->password, $user->password)) {
+        if (!$user || !Hash::check($request->password, $user->password)
+            || ($requiredRole && ! $user->hasRole($requiredRole))) {
             throw ValidationException::withMessages([
                 'phone_number' => 'The provided credentials are incorrect'
             ]);
